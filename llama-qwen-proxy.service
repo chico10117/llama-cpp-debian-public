@@ -1,0 +1,7 @@
+[Unit]
+Description=Proxy on-demand 11434 -> llama-server 11444 (apaga tras 4 h sin conexiones)
+Requires=llama-qwen.service llama-qwen-proxy.socket
+After=llama-qwen.service
+
+[Service]
+ExecStart=/lib/systemd/systemd-socket-proxyd --exit-idle-time=4h 127.0.0.1:11444

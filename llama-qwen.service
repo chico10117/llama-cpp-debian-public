@@ -1,0 +1,42 @@
+[Unit]
+Description=Qwen4 35B-A3B (huihui abliterated, UD-Q3_K_XL) llama.cpp inference server
+After=network.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=simple
+WorkingDirectory=/data/llama.cpp-qwen4
+Environment=CUDA_VISIBLE_DEVICES=0
+# 2026-12-15: Qwen4 en vez de Qwen3.6 (respaldo: llama-qwen.service.bak-20261215-qwen36).
+# Expertos en CPU (gx0) + caché de expertos en GPU (--moe-cache-mib), lo más rápido en el benchmark.
+# Visión: mmproj BF16 en la CPU (--no-mmproj-offload) porque en la GPU no cabe.
+# --reasoning off: sin razonamiento por defecto; el cliente lo activa con enable_thinking=true + reasoning_effort=low|high|xhigh.
+ExecStartPre=%h/.config/systemd/user/llama-qwen-wait-uvm.sh
+ExecStart=/data/llama.cpp-qwen4/build/bin/llama-server \
+  --model /data/models/qwen4/Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf \
+  --alias qwen4-35b-a3b \
+  --ctx-size 65536 \
+  --n-gpu-layers 99 \
+  -ot "ffn_(up|down|gate|gate_up)_exps\\.weight=CPU" \
+  -ot "per_layer_token_embd=CPU" \
+  --load-mode mmap --lazy-mode on \
+  --moe-cache-mib 1024 \
+  --threads 6 --threads-batch 6 \
+  --flash-attn on \
+  --cache-type-k q8_0 --cache-type-v q8_0 \
+  --batch-size 2048 --ubatch-size 512 \
+  --parallel 1 --fit off --cache-ram 0 \
+  --ctx-checkpoints 32 --checkpoint-min-step 0 \
+  --reasoning off \
+  --mmproj /data/models/qwen4/mmproj-BF16.gguf --no-mmproj-offload \
+  --host 127.0.0.1 --port 11444
+ExecStartPost=%h/.config/systemd/user/llama-qwen-wait-ready.sh
+TimeoutStartSec=300
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal

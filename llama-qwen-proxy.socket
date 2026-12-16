@@ -1,0 +1,8 @@
+[Unit]
+Description=Socket on-demand para llama-qwen (127.0.0.1:11434)
+
+[Socket]
+ListenStream=127.0.0.1:11434
+
+[Install]
+WantedBy=sockets.target
